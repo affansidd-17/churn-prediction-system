@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: churn
+      POSTGRES_USER: churn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "churn", "-d", "churn"]
+      interval: 3s
+      retries: 20
+  backend:
+    build: .
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?set in .env}
+      ALLOWED_HOSTS: backend,localhost,127.0.0.1
+      POSTGRES_HOST: db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set in .env}
+      SEED_DEMO: ${SEED_DEMO:-1}
+    volumes: [artifacts:/app/ml/artifacts]
+    depends_on:
+      db: { condition: service_healthy }
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [backend]
+volumes:
+  pgdata:
+  artifacts:
